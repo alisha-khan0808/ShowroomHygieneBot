@@ -1,0 +1,63 @@
+/** Centralised environment configuration. Provider names, model IDs and versions stay configurable. */
+export interface AppConfig {
+  appUrl: string;
+  databaseUrl: string;
+  cronSecret: string;
+  whatsapp: {
+    provider: "cloud" | "mock";
+    accessToken: string;
+    phoneNumberId: string;
+    appSecret: string;
+    verifyToken: string;
+    graphVersion: string;
+    botNumber: string; // E.164 digits, used for wa.me links
+  };
+  ai: {
+    provider: "anthropic" | "mock";
+    intentModel: string;
+    visionModel: string;
+    insightModel: string;
+    useServerFallbacks: boolean;
+  };
+  stt: { provider: "openai" | "mock"; apiKey: string; model: string };
+  storage: { provider: "supabase" | "memory"; supabaseUrl: string; serviceRoleKey: string; bucket: string };
+}
+
+function env(name: string, fallback = ""): string {
+  return process.env[name] ?? fallback;
+}
+
+export function loadConfig(): AppConfig {
+  return {
+    appUrl: env("APP_URL", "http://localhost:3000").replace(/\/$/, ""),
+    databaseUrl: env("DATABASE_URL"),
+    cronSecret: env("CRON_SECRET"),
+    whatsapp: {
+      provider: (env("WHATSAPP_PROVIDER", "cloud") as "cloud" | "mock"),
+      accessToken: env("WHATSAPP_ACCESS_TOKEN"),
+      phoneNumberId: env("WHATSAPP_PHONE_NUMBER_ID"),
+      appSecret: env("WHATSAPP_APP_SECRET"),
+      verifyToken: env("WHATSAPP_VERIFY_TOKEN"),
+      graphVersion: env("WHATSAPP_GRAPH_VERSION", "v23.0"),
+      botNumber: env("WHATSAPP_BOT_NUMBER"),
+    },
+    ai: {
+      provider: (env("AI_PROVIDER", "anthropic") as "anthropic" | "mock"),
+      intentModel: env("ANTHROPIC_INTENT_MODEL", "claude-opus-5-5"),
+      visionModel: env("ANTHROPIC_VISION_MODEL", "claude-opus-5-5"),
+      insightModel: env("ANTHROPIC_INSIGHT_MODEL", "claude-opus-5-5"),
+      useServerFallbacks: env("ANTHROPIC_SERVER_FALLBACKS", "true") === "true",
+    },
+    stt: {
+      provider: (env("STT_PROVIDER", "openai") as "openai" | "mock"),
+      apiKey: env("OPENAI_API_KEY"),
+      model: env("STT_MODEL", "gpt-4o-transcribe"),
+    },
+    storage: {
+      provider: (env("STORAGE_PROVIDER", "supabase") as "supabase" | "memory"),
+      supabaseUrl: env("SUPABASE_URL"),
+      serviceRoleKey: env("SUPABASE_SERVICE_ROLE_KEY"),
+      bucket: env("EVIDENCE_BUCKET", "evidence"),
+    },
+  };
+}

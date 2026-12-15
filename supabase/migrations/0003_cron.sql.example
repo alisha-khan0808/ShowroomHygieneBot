@@ -1,0 +1,18 @@
+-- OPTIONAL (run manually in the Supabase SQL editor; not applied by the migration runner).
+-- Calls the authenticated worker entry every minute using pg_cron + pg_net.
+-- Replace <APP_URL> and <CRON_SECRET>. Store the secret in Supabase Vault in production.
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+select cron.schedule(
+  'zyvilo-worker-every-minute',
+  '* * * * *',
+  $$
+  select net.http_post(
+    url     := '<APP_URL>/api/internal/jobs',
+    headers := jsonb_build_object('Authorization', 'Bearer <CRON_SECRET>', 'Content-Type', 'application/json'),
+    body    := '{"mode":"tick"}'::jsonb,
+    timeout_milliseconds := 55000
+  );
+  $$
+);

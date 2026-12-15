@@ -1,0 +1,40 @@
+{
+  "business": { "name": "Example Motors", "timezone": "Asia/Kolkata", "reportTime": "20:30" },
+  "owner": { "name": "Owner Name", "waId": "91XXXXXXXXXX", "language": "en" },
+  "branches": [
+    { "name": "Baner", "address": "Baner Road, Pune", "lat": 18.5590, "lng": 73.7868, "radiusM": 100, "openingDays": [1,2,3,4,5,6,7] },
+    { "name": "Wakad", "address": "Wakad, Pune", "lat": 18.5990, "lng": 73.7600, "radiusM": 100, "openingDays": [1,2,3,4,5,6,7] },
+    { "name": "Kharadi", "address": "Kharadi, Pune", "lat": 18.5515, "lng": 73.9442, "radiusM": 100 },
+    { "name": "Hadapsar", "address": "Hadapsar, Pune", "lat": 18.5089, "lng": 73.9260, "radiusM": 100, "openingDays": [1,2,3,4,5,6] }
+  ],
+  "tasks": [
+    {
+      "title": "Entrance cleaning",
+      "area": "showroom entrance and doormat",
+      "criteria": ["Entrance floor and doormat are visible", "No litter, mud or spills at the entrance"],
+      "branches": "all",
+      "schedule": { "kind": "daily", "due": ["10:00"] }
+    },
+    {
+      "title": "Floor cleaning",
+      "area": "showroom floor",
+      "criteria": ["A wide view of the showroom floor is visible", "No litter, dust patches, stains or spills"],
+      "branches": "all",
+      "schedule": { "kind": "daily", "due": ["10:30", "14:00", "18:00"] }
+    },
+    {
+      "title": "Reception cleaning",
+      "area": "reception counter and surrounding floor",
+      "criteria": ["Counter surface and surrounding floor are visible", "No litter or obvious spills"],
+      "branches": "all",
+      "schedule": { "kind": "daily", "due": ["10:00"] }
+    },
+    {
+      "title": "Washroom cleaning",
+      "area": "washroom fixtures (vacant)",
+      "criteria": ["Washbasin, mirror and floor are visible", "No visible dirt, water pooling or litter"],
+      "branches": "all",
+      "schedule": { "kind": "daily", "due": ["11:00", "16:00"] }
+    }
+  ]
+}

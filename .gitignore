@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+coverage/
+
+# Local setup input (contains phone numbers) and generated branch QR codes
+setup.json
+qr-*.png
