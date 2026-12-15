@@ -9,3 +9,6 @@ coverage/
 # Local setup input (contains phone numbers) and generated branch QR codes
 setup.json
 qr-*.png
+
+# Local mode database and photos
+.data/

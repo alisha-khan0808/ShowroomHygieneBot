@@ -104,7 +104,7 @@ export async function handleInbound(ctx: Ctx, ev: Inbound): Promise<void> {
   if (user.role === "owner") {
     if (user.status !== "active") return s.reply(t(s.lang, "account_inactive"));
     if (buttonId && (await handleOwnerButton(s, buttonId))) return;
-    if (conv && (await handleOwnerStep(s, conv, { text: buttonId ? undefined : text, location: ev.location }))) return;
+    if (conv && (await handleOwnerStep(s, conv, { text: buttonId ? undefined : text, buttonId, location: ev.location }))) return;
     if (!text) return s.reply(t(s.lang, "unknown_owner"));
     const intent = await interpret(s, text);
     if (!intent) return s.reply(t(s.lang, "ai_fallback"));

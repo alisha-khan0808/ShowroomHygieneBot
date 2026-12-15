@@ -1,9 +1,8 @@
-import { AsyncLocalStorage } from "node:async_hooks";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { PGlite, types, type PGliteInterface } from "@electric-sql/pglite";
+import { PGlite, types } from "@electric-sql/pglite";
+import { PgliteDb } from "@/lib/pgliteDb";
 import sharp from "sharp";
-import type { Db, Queryable, QueryResult } from "@/lib/db";
 import { ManualClock } from "@/lib/clock";
 import type { AppConfig } from "@/lib/config";
 import type { Ctx } from "@/providers";
@@ -14,40 +13,6 @@ import { MockWhatsApp, msgText, type OutMsg } from "@/providers/whatsapp";
 import { applySetup, type SetupConfig } from "@/domain/setup";
 import { ingestWebhook, runWorker, tick } from "@/jobs/worker";
 import { submitAttempt, type SubmitResult } from "@/domain/capture";
-
-// DATE as YYYY-MM-DD strings, matching the pg type parser used in production.
-const QOPTS = { parsers: { [types.DATE]: (v: string) => v } };
-
-/** PGlite-backed Db with the same ambient-transaction semantics as PgDb. */
-class PgliteDb implements Db {
-  private als = new AsyncLocalStorage<Queryable>();
-  private chain: Promise<unknown> = Promise.resolve();
-  constructor(public pg: PGliteInterface) {}
-  private wrap(r: { rows: any[]; affectedRows?: number }): QueryResult<any> {
-    // pg reports the row count for SELECTs too; PGlite reports affectedRows = 0 there.
-    return { rows: r.rows, rowCount: r.rows.length || r.affectedRows || 0 };
-  }
-  async query<T = any>(sql: string, params: unknown[] = []): Promise<QueryResult<T>> {
-    const inTx = this.als.getStore();
-    if (inTx) return inTx.query<T>(sql, params);
-    // Serialise with transactions (single connection).
-    const run = this.chain.then(() => this.pg.query(sql, params as any[], QOPTS));
-    this.chain = run.catch(() => undefined);
-    return this.wrap(await run);
-  }
-  async tx<T>(fn: (q: Queryable) => Promise<T>): Promise<T> {
-    const outer = this.als.getStore();
-    if (outer) return fn(outer);
-    const run = this.chain.then(() =>
-      this.pg.transaction(async (tx) => {
-        const q: Queryable = { query: async <R = any>(sql: string, params: unknown[] = []) => this.wrap(await tx.query<R>(sql, params as any[], QOPTS)) as QueryResult<R> };
-        return this.als.run(q, () => fn(q));
-      }),
-    );
-    this.chain = run.catch(() => undefined);
-    return run as Promise<T>;
-  }
-}
 
 let template: Promise<PGlite> | null = null;
 

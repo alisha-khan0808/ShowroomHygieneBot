@@ -112,6 +112,8 @@ export interface InterpretInput {
   timezone: string;
   branches: string[];
   tasks: string[];
+  /** Set when the bot just asked a follow-up question about an incomplete request. */
+  pending?: { intent: Intent; field: string };
 }
 
 // ---------------------------------------------------------------------------
@@ -156,6 +158,9 @@ Rules:
 - Copy branch and task names as the user said them; the server resolves them. Do not invent names.
 - For add_task propose 2-4 observable photo criteria (what must be visible and what counts as clean). If the task cannot be assessed visually, add "criteria" to missing_fields.
 - List fields the command still needs in missing_fields. If the request is ambiguous ask one focused clarification_question.
+- When a pending request is supplied, the bot has just asked the user for the named field. If the message answers it
+  (even briefly, e.g. "Baner and Wakad", "every morning at 10", "both"), return the pending request's intent with that
+  field filled in and every other known field kept. If the message is clearly a different request, return that instead.
 - "claim_done" is when someone says they finished cleaning; never treat that as completion.
 - You cannot execute anything; you only describe the request.`;
 
@@ -182,6 +187,9 @@ export class ClaudeAi implements AiProvider {
             `Sender role: ${input.role}. Preferred language: ${input.language}.\n` +
             `Local now: ${input.localNow} (${input.timezone}); today is ${input.today}.\n` +
             `Known branches: ${input.branches.join(", ") || "(none)"}.\nKnown tasks: ${input.tasks.join(", ") || "(none)"}.\n\n` +
+            (input.pending
+              ? `Pending request (the bot asked the user for "${input.pending.field}"):\n${JSON.stringify(input.pending.intent)}\n\n`
+              : "") +
             `Message:\n<<<${input.text}>>>`,
         },
       ],

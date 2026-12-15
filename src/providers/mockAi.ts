@@ -5,6 +5,8 @@ export const PASS: VisionResult = { area: "match", quality: "usable", cleanlines
 
 /** Deterministic AI double for tests and offline development. */
 export class MockAi implements AiProvider {
+  /** Marks the offline stand-in (no language understanding beyond the keyword parser). */
+  readonly offline = true;
   /** Exact-text overrides for interpretation (e.g. Marathi voice samples). */
   intents = new Map<string, Intent>();
   /** Queue of vision outcomes consumed per call; "outage" throws. Empty queue = pass. */

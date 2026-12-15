@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { AppConfig } from "@/lib/config";
 
 export interface Button {
@@ -149,7 +150,8 @@ export class MockWhatsApp implements WhatsAppProvider {
   async send(to: string, msg: OutMsg) {
     const err = this.failNext.shift();
     if (err) throw err;
-    const id = `wamid.mock.${++this.n}`;
+    // Unique across restarts: local mode keeps its database between runs.
+    const id = `wamid.mock.${++this.n}.${randomUUID()}`;
     this.sent.push({ to, msg, id });
     return { providerMessageId: id };
   }

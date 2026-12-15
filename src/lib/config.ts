@@ -1,5 +1,7 @@
 /** Centralised environment configuration. Provider names, model IDs and versions stay configurable. */
 export interface AppConfig {
+  /** LOCAL_MODE=1: embedded database in .data/, files on disk, WhatsApp simulated at /dev/chat. Never in production. */
+  localMode?: boolean;
   appUrl: string;
   databaseUrl: string;
   cronSecret: string;
@@ -28,7 +30,9 @@ function env(name: string, fallback = ""): string {
 }
 
 export function loadConfig(): AppConfig {
+  const localMode = ["1", "true"].includes(env("LOCAL_MODE").toLowerCase());
   return {
+    localMode,
     appUrl: env("APP_URL", "http://localhost:3000").replace(/\/$/, ""),
     databaseUrl: env("DATABASE_URL"),
     cronSecret: env("CRON_SECRET"),

@@ -1,3 +1,5 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { AppConfig } from "@/lib/config";
 
@@ -70,5 +72,37 @@ export class MemoryStorage implements StorageProvider {
   }
   async list(prefix: string) {
     return [...this.objects.keys()].filter((k) => k.startsWith(prefix));
+  }
+}
+
+/** Local mode: objects as files under a directory (default .data/evidence). Not for production. */
+export class LocalFsStorage implements StorageProvider {
+  constructor(private root: string) {}
+  private file(key: string): string {
+    if (key.includes("..")) throw new Error("bad key");
+    return path.join(this.root, ...key.split("/"));
+  }
+  async put(key: string, data: Buffer, _contentType: string) {
+    const f = this.file(key);
+    await fs.mkdir(path.dirname(f), { recursive: true });
+    await fs.writeFile(f, data, { flag: "wx" });
+  }
+  async get(key: string) {
+    return fs.readFile(this.file(key)).catch(() => null);
+  }
+  async delete(key: string) {
+    await fs.rm(this.file(key), { force: true });
+  }
+  async list(prefix: string) {
+    const out: string[] = [];
+    const walk = async (dir: string, rel: string) => {
+      for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+        const r = rel ? `${rel}/${e.name}` : e.name;
+        if (e.isDirectory()) await walk(path.join(dir, e.name), r);
+        else if (r.startsWith(prefix)) out.push(r);
+      }
+    };
+    await walk(this.root, "");
+    return out;
   }
 }

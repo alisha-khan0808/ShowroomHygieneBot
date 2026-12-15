@@ -28,7 +28,31 @@ tests/              acceptance tests AT01–AT18 on an in-memory Postgres (PGlit
 docs/               RUNBOOK.md (operations), templates.md (WhatsApp templates to register)
 ```
 
-## Setup
+## Run it on your computer (no accounts needed)
+
+Local mode runs everything on your machine: an embedded database in `.data/`, photos saved to disk, and a
+browser page that stands in for WhatsApp. Requires **Node.js 20.9+**.
+
+```
+npm install
+npm run dev
+```
+
+Then open http://localhost:3000/dev/chat. `.env.local` already contains `LOCAL_MODE=1`.
+
+* On first start it creates demo data: owner **+919000000001**, employees **Ravi** (Baner) and **Asha**
+  (Wakad), two branches, and a "Demo floor check" task due within the hour. To use your own business
+  data, put a `setup.local.json` (same format as `scripts/setup.example.json`) in the project folder before the first start.
+* Pick a person on the left and chat. Owner: `status`, `report`, `invite Neha 9800000005 to Baner`, `tasks`.
+  Employee: `checklist` → pick a task → **Start** → open the camera link.
+* The camera page checks GPS against the branch. Click **Move branches to my location** first, so the
+  check passes where you are. Allow camera and location access when the browser asks.
+* Reminders, alerts and the 20:30 report run on the scheduler: click **Run scheduler now**.
+* Without `ANTHROPIC_API_KEY`, a stand-in is used: common commands work, but free-form sentences may not
+  be understood and every photo passes the content check. Add your key to `.env.local` to use Claude.
+* `npm run local:reset` deletes the local data. It is recreated on the next start.
+
+## Setup for real WhatsApp (production)
 
 Requires **Node.js 20.9+** (Next.js 15 and Vercel need it).
 

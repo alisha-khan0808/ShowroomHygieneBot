@@ -848,6 +848,59 @@ const M = {
     hinglish: "• {branch} — {task}: {m} mein se {n}",
     mr: "• {branch} — {task}: {m} पैकी {n}",
   },
+  // Follow-up questions for incomplete owner requests (src/bot/pending.ts)
+  ask_task_title: {
+    en: "Sure, let's add a task. What should it be called? (e.g. *Vehicle cleaning*)\nYou can also send everything at once: _Vehicle cleaning at Baner daily 10am_",
+    hi: "ठीक है, नया कार्य जोड़ते हैं। इसका नाम क्या हो? (जैसे *Vehicle cleaning*)\nसब एक साथ भी भेज सकते हैं: _Vehicle cleaning at Baner daily 10am_",
+    hinglish: "Theek hai, naya task add karte hain. Iska naam kya rakhein? (jaise *Vehicle cleaning*)\nSab ek saath bhi bhej sakte hain: _Vehicle cleaning at Baner daily 10am_",
+    mr: "ठीक आहे, नवीन काम जोडूया. त्याचे नाव काय ठेवायचे? (उदा. *Vehicle cleaning*)\nसगळे एकत्रही पाठवू शकता: _Vehicle cleaning at Baner daily 10am_",
+  },
+  ask_task_branch: {
+    en: "Which branch should do “{title}”? Pick one, or type several (e.g. *Baner, Wakad*) or *all*.",
+    hi: "“{title}” कौन-सी शाखा करेगी? एक चुनें, या कई लिखें (जैसे *Baner, Wakad*) या *all*।",
+    hinglish: "“{title}” kaunsi branch karegi? Ek chuniye, ya kai likhiye (jaise *Baner, Wakad*) ya *all*.",
+    mr: "“{title}” कोणती शाखा करेल? एक निवडा, किंवा अनेक लिहा (उदा. *Baner, Wakad*) किंवा *all*.",
+  },
+  ask_branch: {
+    en: "Which branch? Pick one, or type the name(s) (e.g. *Baner, Wakad*) or *all*.",
+    hi: "कौन-सी शाखा? एक चुनें, या नाम लिखें (जैसे *Baner, Wakad*) या *all*।",
+    hinglish: "Kaunsi branch? Ek chuniye, ya naam likhiye (jaise *Baner, Wakad*) ya *all*.",
+    mr: "कोणती शाखा? एक निवडा, किंवा नाव लिहा (उदा. *Baner, Wakad*) किंवा *all*.",
+  },
+  ask_task_due: {
+    en: "By what time should “{title}” be done? (e.g. *10am*, or several: *10:00, 14:00, 18:00*)",
+    hi: "“{title}” किस समय तक पूरा होना चाहिए? (जैसे *10am*, या कई: *10:00, 14:00, 18:00*)",
+    hinglish: "“{title}” kitne baje tak ho jana chahiye? (jaise *10am*, ya kai: *10:00, 14:00, 18:00*)",
+    mr: "“{title}” किती वाजेपर्यंत पूर्ण व्हायला हवे? (उदा. *10am*, किंवा अनेक: *10:00, 14:00, 18:00*)",
+  },
+  ask_task_schedule: {
+    en: "How often should “{title}” happen?",
+    hi: "“{title}” कितनी बार होना चाहिए?",
+    hinglish: "“{title}” kitni baar hona chahiye?",
+    mr: "“{title}” किती वेळा व्हायला हवे?",
+  },
+  ask_task_weekdays: {
+    en: "On which days? (e.g. *Mon, Thu*)",
+    hi: "किन दिनों में? (जैसे *Mon, Thu*)",
+    hinglish: "Kaunse din? (jaise *Mon, Thu*)",
+    mr: "कोणत्या दिवशी? (उदा. *Mon, Thu*)",
+  },
+  ans_daily: { en: "Every day", hi: "हर दिन", hinglish: "Roz", mr: "दररोज" },
+  ans_today: { en: "Today only", hi: "सिर्फ़ आज", hinglish: "Sirf aaj", mr: "फक्त आज" },
+  ans_weekly: { en: "Some weekdays", hi: "कुछ दिन/हफ़्ता", hinglish: "Hafte mein kuch din", mr: "आठवड्यातील काही दिवस" },
+  all_branches: { en: "All branches", hi: "सभी शाखाएँ", hinglish: "Sabhi branches", mr: "सर्व शाखा" },
+  pending_retry: {
+    en: "Sorry, I didn't catch that. (Send *cancel* to stop.)",
+    hi: "माफ़ कीजिए, समझ नहीं आया। (रोकने के लिए *cancel* भेजें।)",
+    hinglish: "Sorry, samajh nahi aaya. (Rokne ke liye *cancel* bhejiye.)",
+    mr: "माफ करा, समजले नाही. (थांबवण्यासाठी *cancel* पाठवा.)",
+  },
+  offline_hint: {
+    en: "ℹ️ Smart understanding of everyday sentences is off (no Claude API key), so only standard commands work. Send *help* for examples.",
+    hi: "ℹ️ सामान्य वाक्य समझने की सुविधा बंद है (Claude API key नहीं है), इसलिए सिर्फ़ तय कमांड चलते हैं। उदाहरण के लिए *help* भेजें।",
+    hinglish: "ℹ️ Normal sentences samajhne wali smart feature band hai (Claude API key nahi hai), isliye sirf standard commands chalte hain. Examples ke liye *help* bhejiye.",
+    mr: "ℹ️ सामान्य वाक्ये समजण्याची सुविधा बंद आहे (Claude API key नाही), त्यामुळे फक्त ठराविक कमांड चालतात. उदाहरणांसाठी *help* पाठवा.",
+  },
 } satisfies Record<string, Entry>;
 
 export type MsgKey = keyof typeof M;

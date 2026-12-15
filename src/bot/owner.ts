@@ -13,24 +13,33 @@ import { lang, type BranchRow, type OccurrenceRow, type UserRow } from "@/domain
 import { checklistMessage } from "./render";
 import { cancelConfirmation, confirm, propose, type Operation } from "./operations";
 import { clearConv, setConv, type Conversation, type Session } from "./session";
+import { answerPending, askFor, type PendingField } from "./pending";
 
 // ---------------------------------------------------------------------------
 // Resolution helpers: identifiers are always resolved against authorised records; ambiguity -> one focused question.
 // ---------------------------------------------------------------------------
-async function resolveBranches(s: Session, names: string[], all: boolean, opts: { includeInactive?: boolean } = {}): Promise<BranchRow[] | null> {
+/**
+ * Resolve branch names. When `pending` is given and the branch is missing or unclear, the request is kept and the
+ * owner is asked which branch (their next message is read as the answer, see ./pending).
+ */
+async function resolveBranches(s: Session, names: string[], all: boolean, opts: { includeInactive?: boolean; pending?: Intent } = {}): Promise<BranchRow[] | null> {
   const branches = await listBranches(s.ctx.db, { activeOnly: !opts.includeInactive });
   if (all) return branches.filter((b) => b.active);
+  const ask = async (prefix?: string) => {
+    if (opts.pending) await askFor(s, opts.pending, "branch", prefix);
+    else await s.reply(prefix ?? t(s.lang, "clarify_branch", { options: branches.map((b) => b.name).join(", ") }));
+  };
   if (!names.length) {
-    await s.reply(t(s.lang, "clarify_branch", { options: branches.map((b) => b.name).join(", ") }));
+    await ask();
     return null;
   }
   const r = resolveByName(branches, names);
   if (r.ambiguous.length) {
-    await s.reply(t(s.lang, "clarify_branch", { options: r.ambiguous[0].options.map((b) => b.name).join(", ") }));
+    await ask(t(s.lang, "clarify_branch", { options: r.ambiguous[0].options.map((b) => b.name).join(", ") }));
     return null;
   }
   if (r.missing.length) {
-    await s.reply(t(s.lang, "unknown_branch", { name: r.missing[0], options: branches.map((b) => b.name).join(", ") }));
+    await ask(t(s.lang, "unknown_branch", { name: r.missing[0], options: branches.map((b) => b.name).join(", ") }));
     return null;
   }
   return r.ok;
@@ -109,6 +118,8 @@ export async function handleOwnerIntent(s: Session, intent: Intent): Promise<voi
       return s.reply(t(l, "help_owner"));
     case "unknown":
     case "claim_done":
+      // Running locally without Claude: say why everyday sentences are not understood.
+      if (s.ctx.config.localMode && (s.ctx.ai as { offline?: boolean }).offline) return s.reply(`${t(l, "unknown_owner")}\n\n${t(l, "offline_hint")}`);
       return s.reply(t(l, "unknown_owner"));
 
     case "show_checklist": {
@@ -276,7 +287,7 @@ export async function handleOwnerIntent(s: Session, intent: Intent): Promise<voi
       return askOccReason(s, intent.intent === "reopen_task" ? "reopen" : "cancel_occ", occ, intent.reason);
     }
     case "remind_staff": {
-      const branches = await resolveBranches(s, intent.branch_names, intent.all_branches);
+      const branches = await resolveBranches(s, intent.branch_names, intent.all_branches, { pending: intent });
       if (!branches) return;
       const open = (await s.ctx.db.query<{ n: string }>(`select count(*) n from occurrences where branch_id = any($1::uuid[]) and state in ('pending','reserved','retake_required') and release_at <= $2`, [branches.map((b) => b.id), s.now])).rows[0];
       if (!Number(open.n)) return s.reply(t(l, "nothing_open"));
@@ -355,15 +366,17 @@ async function proposeAddTask(s: Session, intent: Intent): Promise<void> {
   const st = await s.settings();
   const tz = st.timezone;
   const l = s.lang;
-  if (!intent.task_title) return s.reply(t(l, "missing_fields", { fields: "task name" }));
+  // Missing details are asked one at a time; each answer is merged into this request (see ./pending).
+  if (!intent.task_title?.trim()) return askFor(s, intent, "task_title");
   if (intent.missing_fields.includes("criteria")) return s.reply(intent.clarification_question ?? t(l, "missing_fields", { fields: "photo criteria" }));
-  const branches = await resolveBranches(s, intent.branch_names, intent.all_branches);
+  const branches = await resolveBranches(s, intent.branch_names, intent.all_branches, { pending: intent });
   if (!branches) return;
   const dues = [...new Set(intent.due_times.map((x) => parseHHMM(x)).filter((x): x is string => Boolean(x)))].sort();
-  if (!dues.length) return s.reply(t(l, "missing_fields", { fields: "due time" }));
-  const kind = intent.schedule_kind ?? (intent.date ? "once" : "daily");
+  if (!dues.length) return askFor(s, intent, "due_time");
+  if (!intent.schedule_kind && !intent.date) return askFor(s, intent, "schedule");
+  const kind = intent.schedule_kind ?? "once";
   const date = kind === "once" ? intent.date ?? localDate(s.now, tz) : null;
-  if (kind === "weekly" && !intent.weekdays.length) return s.reply(t(l, "missing_fields", { fields: "weekdays" }));
+  if (kind === "weekly" && !intent.weekdays.length) return askFor(s, intent, "weekdays");
   const rel = intent.release_time ? parseHHMM(intent.release_time) : null;
   const slots: Slot[] = dues.map((due, i) => ({ due, release: i === 0 ? (rel && rel <= due ? rel : defaultRelease(due)) : dues[i - 1] }));
   if (intent.urgent && date === localDate(s.now, tz)) slots[0].release = "00:00"; // urgent: available immediately
@@ -449,11 +462,25 @@ async function sendSubmitter(s: Session, occId: string): Promise<void> {
 export async function handleOwnerStep(
   s: Session,
   conv: Conversation,
-  input: { text?: string; location?: { lat: number; lng: number; address?: string; name?: string } },
+  input: { text?: string; buttonId?: string; location?: { lat: number; lng: number; address?: string; name?: string } },
 ): Promise<boolean> {
   const l = s.lang;
   const d = conv.data;
   switch (conv.step) {
+    case "intent_pending": {
+      if (input.buttonId && !input.buttonId.startsWith("ans:")) return false;
+      const out = await answerPending(s, d as { intent: Intent; field: PendingField }, input);
+      if (out.kind === "handled") return true;
+      if (out.kind === "filled") {
+        await handleOwnerIntent(s, out.intent);
+        return true;
+      }
+      if (out.intent) {
+        await handleOwnerIntent(s, out.intent);
+        return true;
+      }
+      return false; // a new command: the router interprets it as usual
+    }
     case "add_branch_address": {
       if (!input.text) return false;
       await setConv(s.ctx.db, s.user!.id, "add_branch_pin", { ...d, address: input.text.trim() }, s.now);

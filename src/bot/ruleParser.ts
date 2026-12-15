@@ -5,13 +5,13 @@ import { addDays, parseHHMM } from "@/lib/time";
  * Deterministic keyword parser. Used when the AI provider is unavailable (fallback text menus)
  * and as the mock interpreter in tests. Accepts simple mixed-language phrases.
  */
-const WEEKDAYS: Record<string, number> = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7 };
+export const WEEKDAYS: Record<string, number> = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7 };
 
 function has(text: string, words: (string | RegExp)[]): boolean {
   return words.some((w) => (typeof w === "string" ? text.includes(w) : w.test(text)));
 }
 
-function extractTimes(s: string): string[] {
+export function extractTimes(s: string): string[] {
   const out: string[] = [];
   const re = /\b(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\b/gi;
   for (const m of s.matchAll(re)) {
@@ -23,7 +23,7 @@ function extractTimes(s: string): string[] {
   return out;
 }
 
-function extractDate(s: string, today: string): string | null {
+export function extractDate(s: string, today: string): string | null {
   const iso = /\b(\d{4}-\d{2}-\d{2})\b/.exec(s);
   if (iso) return iso[1];
   if (/\b(tomorrow|kal|udya)\b|उद्या|कल/.test(s)) return addDays(today, 1);
@@ -32,7 +32,7 @@ function extractDate(s: string, today: string): string | null {
   return null;
 }
 
-function splitBranches(s: string): string[] {
+export function splitBranches(s: string): string[] {
   return s
     .split(/,|\band\b|&/)
     .map((x) => x.replace(/\b(showroom|branch|branches)\b/gi, "").trim())
@@ -161,10 +161,15 @@ export function ruleParse(input: Pick<InterpretInput, "text" | "today" | "role">
     return x;
   }
 
-  if ((m = /^(?:add|new)\s+(urgent\s+)?task\s+(.+)$/i.exec(raw))) {
+  if ((m = /^(?:add|new|create)\s+(?:an?\s+)?(?:new\s+)?(urgent\s+)?task\b[:\s]*(.*)$/i.exec(raw))) {
     const x = i("add_task");
     x.urgent = Boolean(m[1]);
-    let rest = m[2];
+    let rest = m[2].trim();
+    if (!rest) {
+      // "add a task" on its own: the owner bot asks for the details step by step.
+      x.missing_fields = ["task_title"];
+      return x;
+    }
     const area = /\barea\s+([^;]+?)(?=\s+(?:due|by|daily|weekly|monthly|from|criteria|today|tomorrow|on)\b|$)/i.exec(rest);
     if (area) x.expected_area = area[1].trim();
     const crit = /\bcriteria\s+(.+)$/i.exec(rest);
@@ -184,8 +189,12 @@ export function ruleParse(input: Pick<InterpretInput, "text" | "today" | "role">
       x.schedule_kind = "monthly";
       x.month_days = (m[1] ?? "1").split(/[,\s]+/).map(Number).filter((n) => n >= 1 && n <= 31);
     } else {
-      x.schedule_kind = "once";
-      x.date = extractDate(rest.toLowerCase(), input.today) ?? input.today;
+      // Only a stated date makes it one-time; otherwise the owner is asked how often.
+      const d = extractDate(rest.toLowerCase(), input.today);
+      if (d) {
+        x.schedule_kind = "once";
+        x.date = d;
+      }
     }
     // Title and branches: "<title> at <branches>" before the first keyword.
     const head = rest.split(/\s+(?:due|by|from|area|daily|weekly|monthly|today|tomorrow|on|criteria)\b/i)[0];
@@ -258,4 +267,11 @@ export function ruleParse(input: Pick<InterpretInput, "text" | "today" | "role">
     return x;
   }
   return i("unknown");
+}
+
+/** Weekday names/abbreviations in a phrase ("mon, thu", "Monday and Friday") as ISO weekday numbers. */
+export function extractWeekdays(s: string): number[] {
+  const out = new Set<number>();
+  for (const m of s.toLowerCase().matchAll(/\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/g)) out.add(WEEKDAYS[m[1]]);
+  return [...out].sort();
 }
