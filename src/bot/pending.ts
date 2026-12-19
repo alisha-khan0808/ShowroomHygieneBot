@@ -191,7 +191,8 @@ export async function answerPending(s: Session, data: { intent: Intent; field: P
   const branches = await listBranches(s.ctx.db, { activeOnly: true });
 
   // A complete, different command abandons the pending one (checked first for free-text task names).
-  const fresh = fromButton ? null : ruleParse({ text: answer, today, role: "owner" });
+  // Only an exact command abandons the question; everyday-sentence guesses would misread plain answers ("mon and thu").
+  const fresh = fromButton ? null : ruleParse({ text: answer, today, role: "owner" }, { natural: false });
   const isNewCommand = fresh && fresh.intent !== "unknown" && !(fresh.intent === pending.intent && field === "task_title");
   if (field === "task_title" && isNewCommand) {
     await clearConv(s.ctx.db, s.user!.id);

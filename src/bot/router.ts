@@ -13,6 +13,7 @@ import { languageMessage } from "./render";
 import { handleJoinInvitation, handleJoinQr, handleOnboardingStep, routeOptOutToOwner } from "./onboardingFlow";
 import { handleEmployeeIntent, newLink, releaseTask, showChecklist, showTask, startTask } from "./employee";
 import { handleOwnerButton, handleOwnerIntent, handleOwnerStep } from "./owner";
+import { answerConfirmationByText } from "./operations";
 import type { Inbound } from "./webhook";
 
 /** Structured intent: deterministic parse first, Claude for anything free-form; rule result is the outage fallback. */
@@ -20,11 +21,12 @@ async function interpret(s: Session, text: string): Promise<Intent | null> {
   const st = await s.settings();
   const today = localDate(s.now, st.timezone);
   const role = s.user!.role;
-  const rule = ruleParse({ text, today, role });
+  // Exact command forms skip the AI; everyday sentences go to Claude (or, offline, to the natural-language layer).
+  const rule = ruleParse({ text, today, role }, { natural: false });
   if (rule.intent !== "unknown" && !rule.missing_fields.length) return rule;
+  const branches = role === "owner" ? (await listBranches(s.ctx.db)).map((b) => b.name) : [];
+  const tasks = role === "owner" ? (await s.ctx.db.query<{ title: string }>(`select distinct title from task_definitions where status <> 'archived'`)).rows.map((r) => r.title) : [];
   try {
-    const branches = role === "owner" ? (await listBranches(s.ctx.db)).map((b) => b.name) : [];
-    const tasks = role === "owner" ? (await s.ctx.db.query<{ title: string }>(`select distinct title from task_definitions where status <> 'archived'`)).rows.map((r) => r.title) : [];
     return await s.ctx.ai.interpret({
       text,
       role,
@@ -37,7 +39,8 @@ async function interpret(s: Session, text: string): Promise<Intent | null> {
     });
   } catch (e) {
     log.warn("intent interpretation unavailable", { error: errMsg(e) });
-    return rule.intent !== "unknown" ? rule : null;
+    const fallback = ruleParse({ text, today, role, branches, tasks });
+    return fallback.intent !== "unknown" ? fallback : null;
   }
 }
 
@@ -106,6 +109,7 @@ export async function handleInbound(ctx: Ctx, ev: Inbound): Promise<void> {
     if (buttonId && (await handleOwnerButton(s, buttonId))) return;
     if (conv && (await handleOwnerStep(s, conv, { text: buttonId ? undefined : text, buttonId, location: ev.location }))) return;
     if (!text) return s.reply(t(s.lang, "unknown_owner"));
+    if (await answerConfirmationByText(s, text)) return;
     const intent = await interpret(s, text);
     if (!intent) return s.reply(t(s.lang, "ai_fallback"));
     if (intent.intent === "change_language") {

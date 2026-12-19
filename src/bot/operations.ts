@@ -60,6 +60,29 @@ export async function propose(s: Session, operation: Operation, summary: string)
   await s.reply({ type: "buttons", text: summary, buttons: confirmButtons(id, nonce, s.lang) });
 }
 
+const TYPED_YES = /^(yes|yes please|yeah|yep|confirm|confirmed|go ahead|do it|ok do it|okay do it|sure|haan|haan ji|ha|han|ho|hoy|हाँ|हां|होय|theek hai|thik hai|kar do)$/i;
+const TYPED_NO = /^(no|nope|cancel|cancel it|cancel that|don'?t|do not|never ?mind|leave it|forget it|rehne do|nahi|nahin|nako|नहीं|नको|रद्द करा|cancel karo)$/i;
+
+/**
+ * A typed "yes" / "cancel" while a Confirm / Edit / Cancel summary is waiting answers that summary, like its buttons.
+ * Returns false when the text is not such an answer or nothing is waiting.
+ */
+export async function answerConfirmationByText(s: Session, text: string): Promise<boolean> {
+  const word = text.trim().replace(/[.!]+$/, "").toLowerCase();
+  const yes = TYPED_YES.test(word);
+  if (!yes && !TYPED_NO.test(word)) return false;
+  const c = (
+    await s.ctx.db.query<{ id: string; nonce: string }>(
+      `select id, nonce from confirmations where user_id = $1 and status = 'pending' and operation <> 'esc_ctx' and expires_at > $2 order by created_at desc limit 1`,
+      [s.user!.id, s.now],
+    )
+  ).rows[0];
+  if (!c) return false;
+  if (yes) await confirm(s, c.id, c.nonce);
+  else await cancelConfirmation(s, c.id, false);
+  return true;
+}
+
 export async function cancelConfirmation(s: Session, id: string, edit: boolean): Promise<void> {
   await s.ctx.db.query(`update confirmations set status = 'cancelled' where id = $1 and user_id = $2 and status = 'pending'`, [id, s.user!.id]);
   await s.reply(t(s.lang, edit ? "edit_hint" : "cancelled"));

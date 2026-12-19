@@ -15,7 +15,14 @@
     "test:watch": "vitest",
     "db:migrate": "tsx scripts/migrate.ts",
     "setup": "tsx scripts/setup.ts",
-    "local:reset": "node -e \"require('fs').rmSync('.data',{recursive:true,force:true});console.log('Local data deleted')\""
+    "local:reset": "node -e \"require('fs').rmSync('.data',{recursive:true,force:true});console.log('Local data deleted')\"",
+    "supabase:check": "tsx --env-file=.env.supabase scripts/supabase.ts check",
+    "supabase:init": "tsx --env-file=.env.supabase scripts/supabase.ts init && tsx --env-file=.env.supabase scripts/migrate.ts",
+    "golive:env": "tsx --env-file=.env.supabase scripts/vercel-env.ts write",
+    "golive:check": "tsx --env-file=.env.supabase scripts/vercel-env.ts check",
+    "golive:scheduler": "tsx --env-file=.env.vercel scripts/supabase.ts scheduler",
+    "golive:scheduler-off": "tsx --env-file=.env.vercel scripts/supabase.ts scheduler-off",
+    "golive:data": "tsx --env-file=.env.vercel scripts/setup.ts setup.json"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",

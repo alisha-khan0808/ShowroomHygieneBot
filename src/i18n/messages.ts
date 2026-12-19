@@ -327,7 +327,13 @@ const M = {
       "• add task Glass cleaning at all branches daily due 11:00 area showroom glass\n" +
       "• extend Floor cleaning at Baner by 30 · reopen Floor cleaning at Baner\n" +
       "• photo Reception cleaning at Baner yesterday · who submitted reception at Baner yesterday\n" +
-      "• which tasks missed deadlines this week · remind Baner",
+      "• which tasks missed deadlines this week · remind Baner\n" +
+      "\n*Or just write normally*, for example:\n" +
+      "• How are things going? · What's left at Baner?\n" +
+      "• Give Baner 30 more minutes for floor cleaning · Push entrance cleaning at Wakad to 6 pm\n" +
+      "• Show me yesterday's floor cleaning photo at Baner · Who cleaned the entrance at Wakad?\n" +
+      "• Send a reminder to everyone · Floor cleaning at Baner wasn't done properly\n" +
+      "• Add Neha 9800000005 to Baner · Move Ravi to Wakad · Skip floor cleaning at Wakad today",
     hi:
       "*कमांड* (लिखें या बोलें):\n" +
       "• status · report · branches · staff · tasks\n" +
@@ -337,7 +343,13 @@ const M = {
       "• add task Glass cleaning at all branches daily due 11:00 area showroom glass\n" +
       "• extend Floor cleaning at Baner by 30 · reopen Floor cleaning at Baner\n" +
       "• photo Reception cleaning at Baner yesterday · who submitted reception at Baner yesterday\n" +
-      "• which tasks missed deadlines this week · remind Baner",
+      "• which tasks missed deadlines this week · remind Baner\n" +
+      "\n*या सामान्य भाषा में लिखें*, जैसे:\n" +
+      "• How are things going? · What's left at Baner?\n" +
+      "• Give Baner 30 more minutes for floor cleaning · Push entrance cleaning at Wakad to 6 pm\n" +
+      "• Show me yesterday's floor cleaning photo at Baner · Who cleaned the entrance at Wakad?\n" +
+      "• Send a reminder to everyone · Floor cleaning at Baner wasn't done properly\n" +
+      "• Add Neha 9800000005 to Baner · Move Ravi to Wakad · Skip floor cleaning at Wakad today",
     hinglish:
       "*Commands* (type karein ya bolein):\n" +
       "• status · report · branches · staff · tasks\n" +
@@ -347,7 +359,13 @@ const M = {
       "• add task Glass cleaning at all branches daily due 11:00 area showroom glass\n" +
       "• extend Floor cleaning at Baner by 30 · reopen Floor cleaning at Baner\n" +
       "• photo Reception cleaning at Baner yesterday · who submitted reception at Baner yesterday\n" +
-      "• which tasks missed deadlines this week · remind Baner",
+      "• which tasks missed deadlines this week · remind Baner\n" +
+      "\n*Ya normal language mein likhiye*, jaise:\n" +
+      "• How are things going? · What's left at Baner?\n" +
+      "• Give Baner 30 more minutes for floor cleaning · Push entrance cleaning at Wakad to 6 pm\n" +
+      "• Show me yesterday's floor cleaning photo at Baner · Who cleaned the entrance at Wakad?\n" +
+      "• Send a reminder to everyone · Floor cleaning at Baner wasn't done properly\n" +
+      "• Add Neha 9800000005 to Baner · Move Ravi to Wakad · Skip floor cleaning at Wakad today",
     mr:
       "*कमांड* (लिहा किंवा बोला):\n" +
       "• status · report · branches · staff · tasks\n" +
@@ -357,7 +375,13 @@ const M = {
       "• add task Glass cleaning at all branches daily due 11:00 area showroom glass\n" +
       "• extend Floor cleaning at Baner by 30 · reopen Floor cleaning at Baner\n" +
       "• photo Reception cleaning at Baner yesterday · who submitted reception at Baner yesterday\n" +
-      "• which tasks missed deadlines this week · remind Baner",
+      "• which tasks missed deadlines this week · remind Baner\n" +
+      "\n*किंवा साध्या भाषेत लिहा*, उदा.:\n" +
+      "• How are things going? · What's left at Baner?\n" +
+      "• Give Baner 30 more minutes for floor cleaning · Push entrance cleaning at Wakad to 6 pm\n" +
+      "• Show me yesterday's floor cleaning photo at Baner · Who cleaned the entrance at Wakad?\n" +
+      "• Send a reminder to everyone · Floor cleaning at Baner wasn't done properly\n" +
+      "• Add Neha 9800000005 to Baner · Move Ravi to Wakad · Skip floor cleaning at Wakad today",
   },
   unknown_employee: {
     en: "Send *checklist* to see today's tasks, or *help*.",
@@ -896,10 +920,10 @@ const M = {
     mr: "माफ करा, समजले नाही. (थांबवण्यासाठी *cancel* पाठवा.)",
   },
   offline_hint: {
-    en: "ℹ️ Smart understanding of everyday sentences is off (no Claude API key), so only standard commands work. Send *help* for examples.",
-    hi: "ℹ️ सामान्य वाक्य समझने की सुविधा बंद है (Claude API key नहीं है), इसलिए सिर्फ़ तय कमांड चलते हैं। उदाहरण के लिए *help* भेजें।",
-    hinglish: "ℹ️ Normal sentences samajhne wali smart feature band hai (Claude API key nahi hai), isliye sirf standard commands chalte hain. Examples ke liye *help* bhejiye.",
-    mr: "ℹ️ सामान्य वाक्ये समजण्याची सुविधा बंद आहे (Claude API key नाही), त्यामुळे फक्त ठराविक कमांड चालतात. उदाहरणांसाठी *help* पाठवा.",
+    en: "ℹ️ Running without Claude (no API key): common everyday sentences and the standard commands work, but not everything. Send *help* for examples.",
+    hi: "ℹ️ Claude के बिना चल रहा है (API key नहीं है): आम वाक्य और तय कमांड चलते हैं, पर सब कुछ नहीं। उदाहरण के लिए *help* भेजें।",
+    hinglish: "ℹ️ Claude ke bina chal raha hai (API key nahi hai): aam sentences aur standard commands chalte hain, par sab kuch nahi. Examples ke liye *help* bhejiye.",
+    mr: "ℹ️ Claude शिवाय चालू आहे (API key नाही): नेहमीची वाक्ये आणि ठराविक कमांड चालतात, पण सर्व काही नाही. उदाहरणांसाठी *help* पाठवा.",
   },
 } satisfies Record<string, Entry>;
 

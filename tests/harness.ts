@@ -43,7 +43,7 @@ export function testConfig(): AppConfig {
     databaseUrl: "",
     cronSecret: "cron-secret",
     whatsapp: { provider: "mock", accessToken: "", phoneNumberId: "1", appSecret: "app-secret", verifyToken: "verify", graphVersion: "v23.0", botNumber: BOT },
-    ai: { provider: "mock", intentModel: "mock", visionModel: "mock", insightModel: "mock", useServerFallbacks: false },
+    ai: { provider: "mock", intentModel: "mock", visionModel: "mock", insightModel: "mock", useServerFallbacks: false, photoCheck: false },
     stt: { provider: "mock", apiKey: "", model: "mock" },
     storage: { provider: "memory", supabaseUrl: "", serviceRoleKey: "", bucket: "evidence" },
   };
@@ -75,6 +75,11 @@ export const BASE_SETUP: SetupConfig = {
   ],
   tasks: [],
 };
+
+/** Tests of the (optional) AI photo check switch it on for their world. */
+export function enablePhotoCheck(w: World): void {
+  w.ctx.config.ai.photoCheck = true;
+}
 
 export async function makeWorld(setup: SetupConfig = BASE_SETUP, start = ist("07:30")): Promise<World> {
   const db = await makeDb();

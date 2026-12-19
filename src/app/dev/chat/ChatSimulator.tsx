@@ -13,7 +13,7 @@ type OutMsg =
 type Message = { dir: "in"; at: string; text: string } | { dir: "out"; at: string; msg: OutMsg; state: string };
 type User = { wa_id: string; name: string | null; role: string; status: string; language: string | null; branch: string | null };
 type Branch = { name: string; lat: number; lng: number; radius_m: number; active: boolean };
-type State = { users: User[]; messages: Message[]; branches: Branch[]; ai: string; error?: string };
+type State = { users: User[]; messages: Message[]; branches: Branch[]; ai: string; photoCheck?: boolean; error?: string };
 
 const C = {
   bg: "#0b141a",
@@ -139,7 +139,7 @@ export default function ChatSimulator() {
       <aside style={{ width: 290, borderRight: `1px solid ${C.border}`, background: C.panel, display: "flex", flexDirection: "column" }}>
         <div style={{ padding: 14, borderBottom: `1px solid ${C.border}` }}>
           <div style={{ fontWeight: 700, fontSize: 16 }}>WhatsApp simulator</div>
-          <div style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>Local mode · photo AI: {state?.ai === "ClaudeAi" ? "Claude" : "offline mock (always passes)"}</div>
+          <div style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>Local mode · language: {state?.ai === "ClaudeAi" ? "Claude" : "offline (common commands only)"} · photo AI check: {state?.photoCheck ? (state?.ai === "ClaudeAi" ? "on" : "on (offline mock, always passes)") : "off"}</div>
         </div>
         <div style={{ overflowY: "auto", flex: 1 }}>
           {users.map((u) => (

@@ -1,5 +1,6 @@
 import { emptyIntent, type Intent, type InterpretInput } from "@/providers/ai";
 import { addDays, parseHHMM } from "@/lib/time";
+import { naturalParse, normalizeText } from "./naturalParser";
 
 /**
  * Deterministic keyword parser. Used when the AI provider is unavailable (fallback text menus)
@@ -49,7 +50,25 @@ function stripTrailingWhen(s: string): string {
   return s.replace(/\b(today|tomorrow|yesterday|this week|\d{4}-\d{2}-\d{2})\b.*$/i, "").trim();
 }
 
-export function ruleParse(input: Pick<InterpretInput, "text" | "today" | "role">): Intent {
+type ParseInput = Pick<InterpretInput, "text" | "today" | "role"> & Partial<Pick<InterpretInput, "branches" | "tasks">>;
+
+/**
+ * Exact command forms first; then (unless `natural` is false) the same forms with polite filler removed, then the
+ * everyday-language layer, which uses the known branch and task names (see ./naturalParser).
+ */
+export function ruleParse(input: ParseInput, opts: { natural?: boolean } = {}): Intent {
+  const core = coreParse(input);
+  if (opts.natural === false || core.intent !== "unknown") return core;
+  const n = normalizeText(input.text);
+  if (n && n !== input.text.trim()) {
+    const again = coreParse({ ...input, text: n });
+    if (again.intent !== "unknown") return again;
+  }
+  const nat = naturalParse(input.text, { today: input.today, role: input.role, known: { branches: input.branches ?? [], tasks: input.tasks ?? [] } });
+  return nat.intent !== "unknown" ? nat : core;
+}
+
+function coreParse(input: ParseInput): Intent {
   const raw = input.text.trim();
   const t = raw.toLowerCase();
   const i = (name: Intent["intent"]) => emptyIntent(name);
@@ -61,7 +80,7 @@ export function ruleParse(input: Pick<InterpretInput, "text" | "today" | "role">
   if (/^(hi|hello|namaste|नमस्ते|नमस्कार)\b/.test(t) && t.length < 15) return i("greeting");
 
   const doneWords = ["done", "finished", "completed", "kar di", "kar diya", "ho gaya", "ho gayi", "कर दी", "कर दिया", "हो गया", "झाले", "केले", "केली", "पूर्ण"];
-  if (has(t, doneWords) && !/^(reopen|extend)/.test(t)) {
+  if (input.role !== "owner" && has(t, doneWords) && !/^(reopen|extend)/.test(t)) {
     const x = i("claim_done");
     x.task_title = raw.replace(/\b(maine|mene|i have|i've|i)\b/gi, "").replace(/(done|finished|completed|kar di|kar diya|hai|ho gaya|ho gayi|कर दी|कर दिया|है|हो गया|झाले|केले|केली|पूर्ण)/gi, "").trim() || null;
     return x;
@@ -164,7 +183,7 @@ export function ruleParse(input: Pick<InterpretInput, "text" | "today" | "role">
   if ((m = /^(?:add|new|create)\s+(?:an?\s+)?(?:new\s+)?(urgent\s+)?task\b[:\s]*(.*)$/i.exec(raw))) {
     const x = i("add_task");
     x.urgent = Boolean(m[1]);
-    let rest = m[2].trim();
+    let rest = m[2].trim().replace(/^(?:for|to|called|named|of)\s+/i, "").replace(/^(?:a|an|the)\s+/i, "");
     if (!rest) {
       // "add a task" on its own: the owner bot asks for the details step by step.
       x.missing_fields = ["task_title"];
@@ -179,9 +198,22 @@ export function ruleParse(input: Pick<InterpretInput, "text" | "today" | "role">
     }
     const due = /\b(?:due|by)\s+([\d:apm,\s]+?)(?=\s+(?:from|area|daily|weekly|monthly|today|tomorrow|on)\b|$)/i.exec(rest);
     if (due) x.due_times = extractTimes(due[1]);
+    else {
+      // "at 11am", "before 10:30", "at 9 and 5"
+      const at = /\b(?:at|before)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?(?:\s*(?:,|and|&)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?)*)(?=\s|$)/i.exec(rest);
+      if (at) {
+        x.due_times = extractTimes(at[1]);
+        rest = rest.slice(0, at.index) + rest.slice(at.index + at[0].length);
+      }
+    }
     const rel = /\bfrom\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i.exec(rest);
     if (rel) x.release_time = parseHHMM(rel[1]);
-    if (/\bdaily|every day|roz\b/i.test(rest)) x.schedule_kind = "daily";
+    const everyDay = /\bevery\s+((?:mon|tue|wed|thu|fri|sat|sun)[a-z]*(?:\s*(?:,|and|&)\s*(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*)*)/i.exec(rest);
+    if (/\bdaily|every\s*day|everyday|roz\b/i.test(rest)) x.schedule_kind = "daily";
+    else if (everyDay) {
+      x.schedule_kind = "weekly";
+      x.weekdays = extractWeekdays(everyDay[1]);
+    }
     else if ((m = /\bweekly(?:\s+on\s+([a-z,\s]+))?/i.exec(rest))) {
       x.schedule_kind = "weekly";
       x.weekdays = (m[1] ?? "").split(/[,\s]+/).map((d) => WEEKDAYS[d.slice(0, 3).toLowerCase()]).filter(Boolean);
@@ -197,7 +229,7 @@ export function ruleParse(input: Pick<InterpretInput, "text" | "today" | "role">
       }
     }
     // Title and branches: "<title> at <branches>" before the first keyword.
-    const head = rest.split(/\s+(?:due|by|from|area|daily|weekly|monthly|today|tomorrow|on|criteria)\b/i)[0];
+    const head = rest.split(/\s+(?:due|by|from|area|daily|weekly|monthly|today|tomorrow|on|criteria|every|everyday)\b/i)[0];
     const [title, br] = splitAt(head);
     x.task_title = title || null;
     if (br) {
@@ -242,7 +274,7 @@ export function ruleParse(input: Pick<InterpretInput, "text" | "today" | "role">
   }
   if ((m = /^remind\s+(?:staff\s+)?(?:at\s+)?(.+)$/i.exec(raw))) {
     const x = i("remind_staff");
-    if (/^all\b/i.test(m[1])) x.all_branches = true;
+    if (/^(all|everyone|everybody)\b/i.test(m[1])) x.all_branches = true;
     else x.branch_names = splitBranches(m[1]);
     return x;
   }

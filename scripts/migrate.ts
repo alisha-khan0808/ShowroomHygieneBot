@@ -6,13 +6,14 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
+import { pgConnection } from "../src/lib/db";
 
 async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is required");
   const dir = path.resolve("supabase/migrations");
   const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
-  const client = new Client({ connectionString: url });
+  const client = new Client(pgConnection(url));
   await client.connect();
   try {
     await client.query(`create table if not exists schema_migrations (version text primary key, applied_at timestamptz not null default now())`);

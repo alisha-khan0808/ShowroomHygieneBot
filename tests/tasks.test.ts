@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { runWorker } from "@/jobs/worker";
 import { PASS } from "@/providers/mockAi";
-import { addEmployee, advanceTo, BASE_SETUP, BRANCHES, ist, makeWorld, occ, occState, OWNER, photo, send, sentTo, startAndGetToken, upload } from "./harness";
+import { addEmployee, enablePhotoCheck, advanceTo, BASE_SETUP, BRANCHES, ist, makeWorld, occ, occState, OWNER, photo, send, sentTo, startAndGetToken, upload } from "./harness";
 
 const TASKS = {
   ...BASE_SETUP,
@@ -86,9 +86,10 @@ describe("AT07 location and link checks", () => {
   });
 });
 
-describe("AT08 AI verification outcomes", () => {
+describe("AT08 AI verification outcomes (optional AI photo check on)", () => {
   it("wrong area, dirt and blur each ask for a retake with a reason; a valid retake completes", async () => {
     const w = await world();
+    enablePhotoCheck(w);
     await w.db.query(`update business_settings set review_threshold = 5`);
     const o = await occ(w, "Baner", "Floor cleaning");
     const cases = [
@@ -120,6 +121,7 @@ describe("AT08 AI verification outcomes", () => {
 
   it("sends the task to owner review after repeated visual failures", async () => {
     const w = await world();
+    enablePhotoCheck(w);
     const o = await occ(w, "Baner", "Floor cleaning");
     const before = w.wa.sent.length;
     for (let i = 0; i < 3; i++) {
@@ -161,6 +163,7 @@ describe("AT09 photo reuse", () => {
 describe("AT10 on-time evidence verified later", () => {
   it("uses the upload receipt time; no reminder fires while verifying", async () => {
     const w = await world(ist("09:56"));
+    enablePhotoCheck(w);
     const o = await occ(w, "Baner", "Floor cleaning");
     const token = await startAndGetToken(w, E1, o.id);
     w.clock.set(ist("09:59"));
@@ -182,5 +185,36 @@ describe("AT10 on-time evidence verified later", () => {
     expect(reminders).toHaveLength(0);
     const toE1 = sentTo(w, E1, before).map((m) => JSON.stringify(m)).join(" ");
     expect(toE1).not.toMatch(/overdue/i);
+  });
+});
+
+describe("AI photo check switched off (default)", () => {
+  it("accepts a live, on-site, original photo without calling Claude; reuse and location checks still apply", async () => {
+    const w = await world();
+    expect(w.ctx.config.ai.photoCheck).toBe(false);
+    // Even if the AI would have flagged dirt, it is never asked.
+    w.ai.vision.push({ ...PASS, cleanliness: "issue", observations: ["dust"] });
+    const o = await occ(w, "Baner", "Floor cleaning");
+    const img = await photo(501);
+    await upload(w, await startAndGetToken(w, E1, o.id), img);
+    await runWorker(w.ctx, { budgetMs: 30_000 });
+    expect(await occState(w, o.id)).toBe("completed");
+    expect(w.ai.visionCalls).toBe(0);
+    expect(sentTo(w, E1).map((m) => JSON.stringify(m)).join(" ")).toMatch(/verified and completed/);
+
+    // Outside the branch radius: still a retake.
+    const wak = await occ(w, "Wakad", "Floor cleaning");
+    await addEmployee(w, "Kiran", "919800000031", "Wakad");
+    await upload(w, await startAndGetToken(w, "919800000031", wak.id), await photo(502), { lat: BRANCHES.Wakad.lat + 0.02, lng: BRANCHES.Wakad.lng });
+    await runWorker(w.ctx, { budgetMs: 30_000 });
+    expect(await occState(w, wak.id)).toBe("retake_required");
+
+    // The same photo reused for another task the next day: still sent to the owner.
+    await advanceTo(w, ist("08:05", "2026-12-16"));
+    const day2 = await occ(w, "Baner", "Floor cleaning", 1);
+    await upload(w, await startAndGetToken(w, E2, day2.id), img);
+    await runWorker(w.ctx, { budgetMs: 30_000 });
+    expect(await occState(w, day2.id)).toBe("needs_review");
+    expect(w.ai.visionCalls).toBe(0);
   });
 });

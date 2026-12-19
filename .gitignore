@@ -12,3 +12,7 @@ qr-*.png
 
 # Local mode database and photos
 .data/
+
+# Settings files with keys (only .env.example is committed)
+.env.*
+!.env.example

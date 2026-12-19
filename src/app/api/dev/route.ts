@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
     ).rows.map((r) => ({ dir: "out", at: r.at, msg: r.payload, state: r.state }));
     const messages = [...inbound, ...outbound].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
     const branches = (await ctx.db.query(`select name, lat, lng, radius_m, active from branches order by name`)).rows;
-    return NextResponse.json({ users, messages, branches, ai: ctx.ai.constructor.name });
+    return NextResponse.json({ users, messages, branches, ai: ctx.ai.constructor.name, photoCheck: ctx.config.ai.photoCheck });
   } catch (e) {
     return NextResponse.json({ error: errMsg(e) }, { status: 500 });
   }

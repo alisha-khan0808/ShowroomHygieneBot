@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { Pool, types, type PoolClient } from "pg";
+import { readFileSync } from "node:fs";
+import { Pool, types, type ClientConfig, type PoolClient } from "pg";
 
 // DATE columns are business-local calendar dates: keep them as YYYY-MM-DD strings (no timezone shifting).
 types.setTypeParser(1082, (v: string) => v);
@@ -23,12 +24,27 @@ export interface Db extends Queryable {
   tx<T>(fn: (q: Queryable) => Promise<T>): Promise<T>;
 }
 
+/**
+ * Connection settings for a Postgres URL. Hosted databases (Supabase) require TLS. With DATABASE_SSL_CA pointing at the
+ * provider's CA certificate (Supabase: Database settings -> SSL -> Download certificate) the server is verified;
+ * without it the connection is still encrypted but the certificate is not checked.
+ * Any sslmode in the URL is removed because pg lets it override these settings.
+ */
+export function pgConnection(url: string): Pick<ClientConfig, "connectionString" | "ssl"> {
+  const u = new URL(url);
+  u.searchParams.delete("sslmode");
+  const local = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(u.hostname);
+  if (local) return { connectionString: u.toString(), ssl: false };
+  const ca = process.env.DATABASE_SSL_CA;
+  return { connectionString: u.toString(), ssl: ca ? { ca: readFileSync(ca, "utf8"), rejectUnauthorized: true } : { rejectUnauthorized: false } };
+}
+
 export class PgDb implements Db {
   private als = new AsyncLocalStorage<Queryable>();
   constructor(private pool: Pool) {}
 
   static fromUrl(url: string): PgDb {
-    return new PgDb(new Pool({ connectionString: url, max: 5, idleTimeoutMillis: 10_000 }));
+    return new PgDb(new Pool({ ...pgConnection(url), max: 5, idleTimeoutMillis: 10_000 }));
   }
 
   async query<T = any>(sql: string, params: unknown[] = []): Promise<QueryResult<T>> {

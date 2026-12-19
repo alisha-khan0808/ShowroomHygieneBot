@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createGrant, resolveGrant } from "@/domain/evidence";
 import { runWorker } from "@/jobs/worker";
 import { SendError } from "@/providers/whatsapp";
-import { addEmployee, advanceTo, BASE_SETUP, buttonsOf, extractToken, ist, lastTo, makeWorld, occ, occState, OWNER, photo, runTick, send, startAndGetToken, upload } from "./harness";
+import { addEmployee, enablePhotoCheck, advanceTo, BASE_SETUP, buttonsOf, extractToken, ist, lastTo, makeWorld, occ, occState, OWNER, photo, runTick, send, startAndGetToken, upload } from "./harness";
 
 const FLOOR = { title: "Floor cleaning", area: "showroom floor", criteria: ["floor visible"], branches: "all" as const, schedule: { kind: "daily" as const, due: ["10:00"] } };
 const E1 = "919800000011";
@@ -109,6 +109,7 @@ describe("AT16 branch disable and AI outage", () => {
 
   it("an AI outage retries, then sends the photo to owner review instead of failing the employee", async () => {
     const w = await world();
+    enablePhotoCheck(w);
     w.ai.vision.push("outage", "outage", "outage", "outage", "outage", "outage");
     const o = await occ(w, "Baner", "Floor cleaning");
     const token = await startAndGetToken(w, E1, o.id);

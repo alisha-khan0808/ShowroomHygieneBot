@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BASE_SETUP, buttonsOf, ist, lastTo, makeWorld, OWNER, send } from "./harness";
+import { BASE_SETUP, buttonsOf, ist, lastTo, makeWorld, OWNER, runTick, send } from "./harness";
 
 type W = Awaited<ReturnType<typeof makeWorld>>;
 
@@ -76,5 +76,37 @@ describe("guided task creation", () => {
     const status = await send(w, OWNER, "status");
     expect(status.join(" ")).toMatch(/Current status/);
     expect(await defs(w)).toHaveLength(0);
+  });
+});
+
+const WITH_TASK = {
+  ...BASE_SETUP,
+  tasks: [{ title: "Floor cleaning", area: "showroom floor", criteria: ["floor visible"], branches: "all" as const, schedule: { kind: "daily" as const, due: ["10:00"] } }],
+};
+
+describe("everyday sentences end to end (no Claude)", () => {
+  it("extends a deadline from a free-form sentence; typed 'yes' confirms and typed 'cancel' cancels", async () => {
+    const w = await makeWorld(WITH_TASK, ist("09:00"));
+    await runTick(w);
+    const first = (await w.db.query(`select title from task_definitions order by title limit 1`)).rows[0].title as string;
+    const out = await send(w, OWNER, `Can you give Baner 30 more minutes for ${first.toLowerCase()}?`);
+    expect(out.join(" ")).toMatch(new RegExp(`Extend “${first}”.*Baner`));
+    expect((await send(w, OWNER, "cancel")).join(" ")).toMatch(/Cancelled/i);
+    // Nothing waiting any more: a second "cancel" is not read as cancelling a task.
+    expect((await send(w, OWNER, "cancel")).join(" ")).not.toMatch(/Which branch/);
+
+    await send(w, OWNER, `give Baner 30 more minutes for ${first.toLowerCase()}`);
+    const before = (await w.db.query(`select o.due_at from occurrences o join branches b on b.id = o.branch_id where b.name = 'Baner' and o.title = $1 order by o.due_at limit 1`, [first])).rows[0].due_at as Date;
+    await send(w, OWNER, "yes");
+    const after = (await w.db.query(`select o.due_at from occurrences o join branches b on b.id = o.branch_id where b.name = 'Baner' and o.title = $1 order by o.due_at limit 1`, [first])).rows[0].due_at as Date;
+    expect(after.getTime() - before.getTime()).toBe(30 * 60_000);
+  });
+
+  it("answers status, staff and branch questions asked normally", async () => {
+    const w = await makeWorld(WITH_TASK, ist("09:00"));
+    await runTick(w);
+    expect((await send(w, OWNER, "How are things going?")).join(" ")).toMatch(/Current status/);
+    expect((await send(w, OWNER, "What's left at Wakad?")).join(" ")).toMatch(/Wakad/);
+    expect((await send(w, OWNER, "who works for me?")).join(" ")).toMatch(/Staff/);
   });
 });

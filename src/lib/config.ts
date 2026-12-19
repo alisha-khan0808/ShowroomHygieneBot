@@ -20,6 +20,8 @@ export interface AppConfig {
     visionModel: string;
     insightModel: string;
     useServerFallbacks: boolean;
+    /** Claude looks at each photo against the task's criteria. Off: photos pass on live capture, location, time and reuse checks only. */
+    photoCheck: boolean;
   };
   stt: { provider: "openai" | "mock"; apiKey: string; model: string };
   storage: { provider: "supabase" | "memory"; supabaseUrl: string; serviceRoleKey: string; bucket: string };
@@ -51,6 +53,7 @@ export function loadConfig(): AppConfig {
       visionModel: env("ANTHROPIC_VISION_MODEL", "claude-opus-5-5"),
       insightModel: env("ANTHROPIC_INSIGHT_MODEL", "claude-opus-5-5"),
       useServerFallbacks: env("ANTHROPIC_SERVER_FALLBACKS", "true") === "true",
+      photoCheck: ["1", "true", "on"].includes(env("PHOTO_AI_CHECK", "off").toLowerCase()),
     },
     stt: {
       provider: (env("STT_PROVIDER", "openai") as "openai" | "mock"),

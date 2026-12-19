@@ -2,7 +2,9 @@
 
 A WhatsApp bot for showroom hygiene checks across branches, built from `Showroom_Hygiene_Bot_PRD.md`.
 The owner manages branches, staff and tasks by chat. Employees pick tasks from a shared branch checklist and
-submit live-camera photos with GPS. Photos are checked for time, location, reuse and content (Claude vision).
+submit live-camera photos with GPS. Photos are checked for live capture, time, location and reuse. An optional
+Claude content check (`PHOTO_AI_CHECK=on`) is off by default.
+Stored photos are JPEGs of at most 300 KB (detailed photos land at 200–300 KB, 1600 px), with all metadata removed.
 Staff get reminders, the owner gets overdue alerts, and a daily report arrives at 20:30 IST.
 The bot speaks English, Hindi, Hinglish and Marathi, typed or by voice note.
 
@@ -11,7 +13,7 @@ The bot speaks English, Hindi, Hinglish and Marathi, typed or by voice note.
 * Next.js 15 (App Router) on Vercel, TypeScript
 * Supabase Postgres (schema in `supabase/migrations`) and a private Supabase Storage bucket for photos
 * Meta WhatsApp Cloud API
-* Claude (`@anthropic-ai/sdk`): structured intent parsing, photo verification, report insight
+* Claude (`@anthropic-ai/sdk`): structured intent parsing, report insight, optional photo check
 * OpenAI speech-to-text for voice notes (swappable in `src/providers/stt.ts`)
 
 ## Layout
@@ -48,8 +50,9 @@ Then open http://localhost:3000/dev/chat. `.env.local` already contains `LOCAL_M
 * The camera page checks GPS against the branch. Click **Move branches to my location** first, so the
   check passes where you are. Allow camera and location access when the browser asks.
 * Reminders, alerts and the 20:30 report run on the scheduler: click **Run scheduler now**.
-* Without `ANTHROPIC_API_KEY`, a stand-in is used: common commands work, but free-form sentences may not
-  be understood and every photo passes the content check. Add your key to `.env.local` to use Claude.
+* Without `ANTHROPIC_API_KEY`, a built-in parser is used. It understands the commands and common everyday
+  sentences ("What's left at Baner?", "Give Baner 30 more minutes for floor cleaning", typed "yes" / "cancel");
+  send `help` for more. Add your key to `.env.local` to let Claude understand anything else.
 * `npm run local:reset` deletes the local data. It is recreated on the next start.
 
 ## Setup for real WhatsApp (production)
@@ -89,7 +92,7 @@ done, or a retake with the reason.
 
 ```
 npm run typecheck
-npm test            # 26 acceptance tests, about 1 minute
+npm test            # 65 tests, about 1 minute
 npm run dev
 ```
 
@@ -101,7 +104,9 @@ Tests use mocks for WhatsApp, Claude, STT and storage. No network or API keys ar
 * Intent parsing (`src/providers/ai.ts`): a deterministic rule parser handles common commands first.
   Claude handles free-form text and is called with a strict Zod output schema. If Claude is unavailable,
   the rule parser result is used.
-* Photo verification: Claude returns area / quality / cleanliness against the task's criteria.
-  Reuse and location checks run first, so no tokens are spent on photos that already fail.
+* Photo check (off by default; set `PHOTO_AI_CHECK=on` to enable): Claude returns area / quality / cleanliness
+  against the task's criteria. When off, a photo is accepted once the live capture, time, location and reuse
+  checks pass; a reused photo still goes to the owner for review. Reuse and location checks always run first,
+  so no tokens are spent on photos that already fail.
 * Models are configurable per use (`ANTHROPIC_*_MODEL`, default `claude-opus-5-5`). Server-side fallback to
   another model on overload is on by default (`ANTHROPIC_SERVER_FALLBACKS=true`).

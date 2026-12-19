@@ -115,6 +115,8 @@ export async function runVerification(ctx: Ctx, submissionId: string, jobAttempt
   if (vr.location_check === "fail") decision = { kind: "retake", code: "outside", visual: false };
   else if (vr.location_check === "uncertain") decision = { kind: "review", code: "location" };
   else if (vr.reuse_check === "exact" || vr.reuse_check === "similar") decision = { kind: "review", code: "reuse" };
+  // AI photo check switched off (PHOTO_AI_CHECK): live capture, time, location and reuse checks have all passed.
+  else if (!ctx.config.ai.photoCheck) decision = { kind: "accept" };
   else {
     const jpeg = await ctx.storage.get(ev.object_key);
     if (!jpeg) throw new Error("evidence object missing");

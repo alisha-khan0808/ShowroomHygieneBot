@@ -271,7 +271,7 @@ export async function handleOwnerIntent(s: Session, intent: Intent): Promise<voi
       return propose(
         s,
         { op: "extend", occs: occs.map((o) => ({ id: o.id, revision: o.revision })), minutes, time },
-        t(l, "sum_extend", { title: first.title, branches: [...new Set(occs.map((o) => o.branch_name))].join(", "), old: fmtDateTime(first.due_at, tz, l), new: fmtDateTime(newDue, tz, l) }),
+        t(l, "sum_extend", { title: [...new Set(occs.map((o) => o.title))].join(", "), branches: [...new Set(occs.map((o) => o.branch_name))].join(", "), old: fmtDateTime(first.due_at, tz, l), new: fmtDateTime(newDue, tz, l) }),
       );
     }
     case "reopen_task":
